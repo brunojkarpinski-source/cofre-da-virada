@@ -32,9 +32,13 @@ const lugar={casa:null,dest:null};
 const guardados=()=>{try{return JSON.parse(localStorage.getItem('cofres'))||{}}catch{return{}}};
 const guardaChave=(id,o)=>{const g=guardados();if(o)g[id]={...g[id],...o};else delete g[id];try{localStorage.setItem('cofres',JSON.stringify(g))}catch{}};
 const chave=()=>guardados()[ID]?.k||'';
+/* modo de teste do dono: ?teste=CHAVE guarda a chave neste aparelho, ?teste=fim desliga */
+const teste=()=>{try{return localStorage.getItem('teste')||''}catch{return''}};
+{const u=new URL(location.href),v=u.searchParams.get('teste');if(v!==null){try{/^[\w-]{20,60}$/.test(v)?localStorage.setItem('teste',v):localStorage.removeItem('teste');u.searchParams.delete('teste');history.replaceState(null,'',u)}catch{}}}
+const cab=()=>teste()?{'X-Teste':teste()}:{};
 const fala=async(m,cam,b)=>{
   if(mem)return mem(m,cam,b);
-  let r;try{r=await fetch('/api'+cam,{method:m,headers:{...(chave()&&{Authorization:'Bearer '+chave()}),...(b&&{'Content-Type':'application/json'})},body:b&&JSON.stringify(b)})}catch{throw Object.assign(new Error('Sem conexão. Confira a internet e tente de novo.'),{cod:'rede'})}
+  let r;try{r=await fetch('/api'+cam,{method:m,headers:{...cab(),...(chave()&&{Authorization:'Bearer '+chave()}),...(b&&{'Content-Type':'application/json'})},body:b&&JSON.stringify(b)})}catch{throw Object.assign(new Error('Sem conexão. Confira a internet e tente de novo.'),{cod:'rede'})}
   const j=await r.json().catch(()=>({}));if(!r.ok)throw Object.assign(new Error(j.erro||'Algo deu errado. Tente de novo.'),{cod:j.cod});return j};
 /* servidor de mentira: exemplo da página e prévia */
 const naMemoria=C=>async(m,cam,b)=>{let x;
@@ -210,5 +214,5 @@ const rota=async()=>{const id=location.pathname.match(/^\/c\/([\w-]{16})$/)?.[1]
     if(S?.pago)liberado();nota(S?.pago?'Pago! Seu cofre está liberado.':'Ainda não recebemos a confirmação. Se foi Pix, ela chega em instantes.')}};
 addEventListener('popstate',rota);
 rota();
-if(!window.PREVIA)fetch('/api/config').then(r=>r.ok?r.json():Promise.reject()).then(c=>{CFG=c;$('v-preco').hidden=!c.vende;$('v-preco').textContent='Criar não custa nada. Para usar, uma compra só de '+brl(c.preco)+' libera o cofre. ';if(vista==='venda')venda()}).catch(()=>{});
+if(!window.PREVIA)fetch('/api/config',{headers:cab()}).then(r=>r.ok?r.json():Promise.reject()).then(c=>{CFG=c;if(c.teste)nota('Modo de teste: a compra está aberta só para você, e cobra de verdade.');$('v-preco').hidden=!c.vende;$('v-preco').textContent='Criar não custa nada. Para usar, uma compra só de '+brl(c.preco)+' libera o cofre. ';if(vista==='venda')venda()}).catch(()=>{});
 }

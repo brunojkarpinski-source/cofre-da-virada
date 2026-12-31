@@ -26,6 +26,10 @@ A venda só abre quando a chave `MP_TOKEN` **e** os quatro dados de quem vende e
 
 Tudo menos o preço fica guardado como segredo na Cloudflare, em *Settings > Variables and Secrets*, e não vai para o código. O preço fica em `wrangler.jsonc`.
 
+## Testar a compra antes de abrir a venda
+
+Crie a variável `TESTE_CHAVE` com 20 letras e números ou mais e abra `https://SEU-ENDERECO/?teste=SUA-CHAVE`. A compra abre só naquele aparelho, e a cobrança é de verdade. Para desligar, abra `/?teste=fim` e apague a variável.
+
 ## Dia a dia
 
 - **Vendas por anúncio:** `/painel`, com a sua senha. Use links como `https://SEU-ENDERECO/?utm_source=instagram&utm_campaign=voz-1`.

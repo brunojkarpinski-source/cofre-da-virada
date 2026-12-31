@@ -57,6 +57,9 @@ const dado = s => vale(s) ? s.trim() : '';
 const vendedor = env => ({ nome: dado(env.VENDEDOR_NOME), doc: dado(env.VENDEDOR_DOC), endereco: dado(env.VENDEDOR_ENDERECO), email: dado(env.CONTATO_EMAIL) });
 /* só vende com o pagamento ligado e com os dados de quem vende, que a lei manda mostrar */
 const vende = env => vale(env.MP_TOKEN) && Object.values(vendedor(env)).every(vale);
+/* modo de teste: quem tem a chave TESTE_CHAVE faz uma compra real antes de a venda abrir para o público */
+const teste = (req, env) => vale(env.MP_TOKEN) && vale(env.TESTE_CHAVE) && env.TESTE_CHAVE.length >= 20 && igual(req.headers.get('X-Teste') || '', env.TESTE_CHAVE);
+const aberta = (req, env) => vende(env) || teste(req, env);
 
 /* ── acesso ── */
 const acha = async (env, id) => {
@@ -111,7 +114,7 @@ const assinado = async (req, env, id) => {
 
 /* ── rotas ── */
 const rotas = [
-  ['GET', /^\/api\/config$/, async ({ env }) => ({ preco: preco(env), vende: vende(env), vendedor: vendedor(env) })],
+  ['GET', /^\/api\/config$/, async ({ req, env }) => ({ preco: preco(env), vende: aberta(req, env), teste: !vende(env) && teste(req, env), vendedor: vendedor(env) })],
 
   ['POST', /^\/api\/cofres$/, async ({ req, env, ip }) => {
     if (env.LIMITE_CRIAR && !(await env.LIMITE_CRIAR.limit({ key: ip })).success) throw new Falha(429, 'Muitos cofres seguidos. Espere um minuto.');
@@ -189,7 +192,7 @@ const rotas = [
     const { p, c } = await membro(req, env, id), b = await corpo(req), v = inteiro(b.v, 1, 1e9, 'Coloque um valor maior que zero.');
     if (!dia(b.d) || b.d > diaDaqui(1) || b.d < diaDaqui(-3660)) throw new Falha(400, 'Confira o dia do depósito.');
     /* com a venda aberta, usar o cofre depende da compra, sozinho ou em grupo; antes disso é teste livre */
-    if (!c.pago && vende(env)) throw new Falha(402, 'Libere o cofre para marcar o que guardou.', 'trava');
+    if (!c.pago && aberta(req, env)) throw new Falha(402, 'Libere o cofre para marcar o que guardou.', 'trava');
     const aid = novo(9);
     const r = await env.DB.prepare('INSERT INTO aportes (id, cofre, pessoa, v, d, criado) SELECT ?1, ?2, ?3, ?4, ?5, ?6 WHERE (SELECT COUNT(*) FROM aportes WHERE cofre = ?2) < ?7').bind(aid, id, p.id, v, b.d, agora(), MAX_APORTES).run();
     if (!r.meta.changes) throw new Falha(409, 'Este cofre chegou ao limite de depósitos.');
@@ -207,7 +210,7 @@ const rotas = [
 
   ['POST', /^\/api\/cofres\/([\w-]{16})\/pagar$/, async ({ req, env, url, m: [id] }) => {
     const { c } = await membro(req, env, id);
-    if (!vende(env)) throw new Falha(503, 'A venda ainda não está aberta.');
+    if (!aberta(req, env)) throw new Falha(503, 'A venda ainda não está aberta.');
     if (c.pago) throw new Falha(409, 'Este cofre já está liberado.');
     const ped = novo(12), valor = preco(env), volta = `${url.origin}/c/${id}`;
     await env.DB.prepare('INSERT INTO pedidos (id, cofre, valor, origem, criado) VALUES (?,?,?,?,?)').bind(ped, id, valor, c.origem, agora()).run();
@@ -227,7 +230,7 @@ const rotas = [
   ['POST', /^\/api\/cofres\/([\w-]{16})\/confere$/, async ({ req, env, m: [id] }) => {
     const { c } = await membro(req, env, id), n = String((await corpo(req)).pagamento || '');
     if (c.pago) return { pago: true };
-    if (!vende(env) || !/^\d{1,20}$/.test(n)) return { pago: false };
+    if (!vale(env.MP_TOKEN) || !/^\d{1,20}$/.test(n)) return { pago: false };
     return { pago: await aplica(env, n, id) };
   }],
 
