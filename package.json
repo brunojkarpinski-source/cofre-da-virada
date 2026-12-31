@@ -1,0 +1,24 @@
+{
+  "name": "cofre-da-virada",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "wrangler d1 migrations apply DB --local && wrangler dev",
+    "deploy": "wrangler d1 migrations apply DB --remote && wrangler deploy"
+  },
+  "devDependencies": { "wrangler": "^4.20.0" },
+  "cloudflare": {
+    "bindings": {
+      "DB": { "description": "Banco onde ficam os cofres. Pode deixar o nome sugerido." },
+      "MP_TOKEN": { "description": "Access Token de produção do Mercado Pago (Suas integrações > sua aplicação > Credenciais de produção). Enquanto não tiver, escreva `depois`: o site abre, só não vende." },
+      "MP_SEGREDO": { "description": "Assinatura secreta do Webhook do Mercado Pago (Suas integrações > sua aplicação > Webhooks). Enquanto não tiver, escreva `depois`." },
+      "PAINEL_SENHA": { "description": "Invente uma senha longa, com 12 letras ou mais. É ela que abre o painel de vendas em `/painel`. Se deixar `depois`, o painel fica fechado." },
+      "PRECO_CENTAVOS": { "description": "Preço em centavos. 1498 é R$ 14,98." },
+      "VENDEDOR_NOME": { "description": "Seu nome completo ou razão social. A lei pede que apareça no site." },
+      "VENDEDOR_DOC": { "description": "CPF ou CNPJ de quem vende. A lei pede que apareça no site." },
+      "VENDEDOR_ENDERECO": { "description": "Endereço de quem vende. A lei pede que apareça no site." },
+      "CONTATO_EMAIL": { "description": "E-mail para dúvidas, reembolso e pedidos sobre dados." }
+    }
+  }
+}

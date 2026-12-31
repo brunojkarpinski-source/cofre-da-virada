@@ -1,0 +1,28 @@
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "cofre-da-virada",
+  "main": "src/worker.js",
+  "compatibility_date": "2026-10-01",
+  "assets": {
+    "directory": "./public",
+    "binding": "ASSETS",
+    "not_found_handling": "single-page-application",
+    "run_worker_first": ["/", "/c/*", "/api/*"]
+  },
+  "d1_databases": [
+    { "binding": "DB", "database_name": "cofre-da-virada", "database_id": "00000000-0000-0000-0000-000000000000", "migrations_dir": "migrations" }
+  ],
+  "ratelimits": [
+    { "name": "LIMITE", "namespace_id": "2701", "simple": { "limit": 120, "period": 60 } },
+    { "name": "LIMITE_CRIAR", "namespace_id": "2702", "simple": { "limit": 6, "period": 60 } }
+  ],
+  "triggers": { "crons": ["17 7 * * *"] },
+  "observability": { "enabled": true },
+  "vars": {
+    "PRECO_CENTAVOS": "1498",
+    "VENDEDOR_NOME": "",
+    "VENDEDOR_DOC": "",
+    "VENDEDOR_ENDERECO": "",
+    "CONTATO_EMAIL": ""
+  }
+}
