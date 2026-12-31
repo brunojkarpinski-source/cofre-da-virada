@@ -61,8 +61,7 @@ const pintaMeus=()=>{const g=Object.entries(guardados()).filter(([,x])=>x.k);$('
 /* página de venda: porquinho de brincar */
 let dTot=43000;const D_META=120000,pintaDemo=()=>{const p=Math.min(1,dTot/D_META);$('d-tot').textContent=p===1?'Encheu! Bora viajar.':brl(dTot)+' de '+brl(D_META);$('d-trilha').style.setProperty('--p',p);if(vista==='venda')porco?.muda(p)};
 $('d-chips').onclick=e=>{const b=e.target.closest('button');if(!b)return;const cheio=dTot>=D_META;dTot=cheio?0:Math.min(D_META,dTot+b.dataset.v*100);pintaDemo();if(!cheio){porco?.chuva();if(dTot===D_META)setTimeout(()=>confete($('porco'),34),500)}};
-const venda=()=>{S=ID=mem=null;$('faixa').hidden=true;mostra('venda');cede('lar-venda');pintaMeus();pintaDemo();$('p-preco').textContent=brl(CFG.preco);$('p-breve').hidden=CFG.vende;
-  const v=CFG.vendedor||{};$('p-vend').textContent=['Cofre da Virada',v.nome,v.doc,v.endereco,v.email].filter(Boolean).join(' · ')};
+const venda=()=>{S=ID=mem=null;$('faixa').hidden=true;mostra('venda');cede('lar-venda');pintaMeus();pintaDemo();$('p-preco').textContent=brl(CFG.preco);$('p-breve').hidden=CFG.vende;};
 const convite=()=>{const c=S.convite,d=contagem(S);mostra('convite');$('espera').hidden=$('fv').hidden=true;$('fe').hidden=false;$('tit').textContent='Bora para '+S.dest.n+'?';$('sub').textContent=(c.de||'Alguém')+' chamou você, '+falta1(d.dias)+'.';
   $('e-conta').textContent=(c.gente===1?'1 pessoa já está':c.gente+' pessoas já estão')+' no cofre, com '+brl(c.total)+' de '+brl(S.meta)+'.'+(c.fechado?' O cofre ainda não foi liberado para o grupo. Fale com quem mandou o convite e abra este link de novo.':'');$('e-entra').hidden=c.fechado;
   $('r-casa').textContent=S.casa.n;$('r-dest').textContent=S.dest.n;espaco();mundo?.muda({casa:[S.casa.la,S.casa.lo],destino:[S.dest.la,S.dest.lo],progresso:Math.min(1,c.total/S.meta)})};
