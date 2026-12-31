@@ -56,7 +56,7 @@ const preco = env => { const n = Number(env.PRECO_CENTAVOS); return Number.isInt
 const dado = s => vale(s) ? s.trim() : '';
 const vendedor = env => ({ nome: dado(env.VENDEDOR_NOME), doc: dado(env.VENDEDOR_DOC), endereco: dado(env.VENDEDOR_ENDERECO), email: dado(env.CONTATO_EMAIL) });
 /* só vende com o pagamento ligado e com os dados de quem vende, que a lei manda mostrar */
-const vende = env => vale(env.MP_TOKEN) && vale(env.MP_SEGREDO) && Object.values(vendedor(env)).every(vale);
+const vende = env => vale(env.MP_TOKEN) && Object.values(vendedor(env)).every(vale);
 
 /* ── acesso ── */
 const acha = async (env, id) => {
@@ -231,9 +231,12 @@ const rotas = [
     return { pago: await aplica(env, n, id) };
   }],
 
-  ['POST', /^\/api\/mp$/, async ({ req, env, url }) => {
+  ['POST', /^\/api\/mp$/, async ({ req, env, url, ip }) => {
     const id = url.searchParams.get('data.id') || '';
-    if (!vale(env.MP_SEGREDO) || !await assinado(req, env, id)) throw new Falha(401, 'Assinatura inválida.');
+    if (!vale(env.MP_TOKEN)) throw new Falha(503, 'A venda ainda não está aberta.');
+    /* a assinatura é opcional: sem ela o aviso só faz o site perguntar ao Mercado Pago, que é quem diz se foi pago */
+    if (vale(env.MP_SEGREDO)) { if (!await assinado(req, env, id)) throw new Falha(401, 'Assinatura inválida.'); }
+    else if (env.LIMITE && !(await env.LIMITE.limit({ key: 'mp ' + ip })).success) throw new Falha(429, 'Muitos avisos seguidos.');
     if ((url.searchParams.get('type') || url.searchParams.get('topic')) === 'payment' && /^\d{1,20}$/.test(id)) await aplica(env, id);
     return { ok: true };
   }],

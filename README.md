@@ -10,19 +10,19 @@ Você vai precisar de contas no GitHub, na Cloudflare (o plano grátis serve par
 2. **Publicar.** Abra `https://deploy.workers.cloudflare.com/?url=` seguido do endereço do repositório. A Cloudflare cria o banco e o site, e pergunta os dados da tabela abaixo.
 3. **Mercado Pago.** Em *Suas integrações*, crie uma aplicação com o produto *Checkout Pro*.
    - Copie o *Access Token* de produção para `MP_TOKEN`.
-   - Em *Webhooks*, modo de produção, use `https://SEU-ENDERECO/api/mp`, marque o evento *Pagamentos* e copie a assinatura secreta para `MP_SEGREDO`.
+   - Opcional, uma camada a mais de proteção: em *Webhooks*, modo de produção, use `https://SEU-ENDERECO/api/mp`, marque o evento *Pagamentos* e copie a assinatura secreta para `MP_SEGREDO`.
 4. **Compra de teste.** Crie um cofre e compre o código pagando de verdade. Marque um depósito e entre com outra pessoa usando o código. Depois devolva o valor no Mercado Pago e confira se o cofre ficou só para consulta.
-5. **Domínio.** Em *Settings > Domains & Routes* do Worker dá para ligar um domínio próprio. Troque então o endereço do webhook.
+5. **Domínio.** Em *Settings > Domains & Routes* do Worker dá para ligar um domínio próprio. Se configurou o webhook, troque o endereço dele.
 
 | Nome | O que é |
 |---|---|
 | `MP_TOKEN` | Access Token de produção. Escreva `depois` enquanto não tiver |
-| `MP_SEGREDO` | Assinatura secreta do webhook. Escreva `depois` enquanto não tiver |
+| `MP_SEGREDO` | Opcional: assinatura secreta do webhook. Com `depois`, o site confere cada aviso direto no Mercado Pago |
 | `PAINEL_SENHA` | Senha do painel de vendas, com 12 letras ou mais. Com `depois`, o painel fica fechado |
 | `PRECO_CENTAVOS` | `1498` é R$ 14,98 |
 | `VENDEDOR_NOME`, `VENDEDOR_DOC`, `VENDEDOR_ENDERECO`, `CONTATO_EMAIL` | Dados de quem vende, exigidos em venda pela internet (Decreto 7.962/2013). Escreva `depois` enquanto não quiser preencher |
 
-A venda só abre quando as chaves do Mercado Pago **e** os quatro dados de quem vende estão preenchidos. Uma compra libera o cofre inteiro, para usar sozinho ou com amigos. Antes de a venda abrir, cada pessoa pode testar o próprio cofre sozinha, sem pagar.
+A venda só abre quando a chave `MP_TOKEN` **e** os quatro dados de quem vende estão preenchidos. Uma compra libera o cofre inteiro, para usar sozinho ou com amigos. Antes de a venda abrir, cada pessoa pode testar o próprio cofre sozinha, sem pagar.
 
 Tudo menos o preço fica guardado como segredo na Cloudflare, em *Settings > Variables and Secrets*, e não vai para o código. O preço fica em `wrangler.jsonc`.
 
