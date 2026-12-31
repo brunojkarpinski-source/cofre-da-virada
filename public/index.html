@@ -24,7 +24,8 @@
 <p class="marca"><img src="/icone.svg" alt="" width="34" height="34">Cofre da Virada</p>
 <h1>Chega de passar a virada no sofá.</h1>
 <p class="sub">Crie um cofre, chame quem você quiser e juntem um pouco por mês. Quando dezembro chegar, o dinheiro da viagem já está lá.</p>
-<div class="acts"><button type="button" class="cheio sol" data-criar>Criar meu cofre</button><button type="button" class="link" id="exemplo">Ver um exemplo</button><button type="button" class="link" id="tenho">Tenho um código</button></div>
+<div class="acts"><button type="button" class="cheio sol" data-criar>Criar meu cofre</button><button type="button" class="link" id="exemplo">Ver um exemplo</button></div>
+<form id="fk" novalidate><label for="k-cod">Recebeu um código? Cole aqui e entre.</label><div><input id="k-cod" autocomplete="off" autocapitalize="characters" spellcheck="false" maxlength="400" placeholder="ABCD-2345"><button type="submit">Entrar</button></div><p id="k-erro" role="alert" hidden></p></form>
 <div id="meus" hidden><p>Seus cofres neste aparelho</p><ul></ul></div>
 </div>
 <div class="brinca"><div class="lar-porco" id="lar-venda"></div>
@@ -37,7 +38,7 @@
 <h2>Funciona em três passos</h2>
 <ol class="passo3">
 <li><b>Escolha a viagem</b><span>Destino, data e quanto custa. Leva um minuto e não precisa de cadastro.</span></li>
-<li><b>Libere uma vez</b><span>Uma compra só e o cofre é seu. Use sozinho ou mande o código para os amigos entrarem.</span></li>
+<li><b>Libere uma vez</b><span>Uma compra só e o cofre é seu. Use sozinho ou mande o código: seus amigos colam aqui no site e entram.</span></li>
 <li><b>Guardem e marquem</b><span>Cada um marca o que guardou. O porquinho enche e o avião anda até o destino.</span></li>
 </ol>
 </div></section>
@@ -124,11 +125,9 @@
 
 <dialog id="dc" aria-labelledby="dc-t"><h3 id="dc-t"></h3><p id="dc-p"></p>
 <div id="dc-cod" hidden><span>Código do cofre</span><output></output></div>
-<div id="dc-link"><div class="link-pronto"><output id="dc-url"></output></div><a class="bot cheio" id="dc-zap" target="_blank" rel="noopener">Mandar no WhatsApp</a><button type="button" class="leve" id="dc-copia">Copiar o link</button></div>
+<div id="dc-link"><div class="link-pronto" id="dc-caixa"><output id="dc-url"></output></div><a class="bot cheio" id="dc-zap" target="_blank" rel="noopener">Mandar no WhatsApp</a><button type="button" class="leve" id="dc-copia">Copiar o link</button></div>
 <button type="button" class="cheio" id="dc-paga" hidden></button><small id="dc-fino" hidden>Pagamento pelo Mercado Pago, com Pix ou cartão. Você tem 7 dias para pedir reembolso. <a href="/termos#quem" target="_blank">Quem vende</a>.</small>
 <button type="button" class="link" data-fecha>Fechar</button></dialog>
-
-<dialog id="dk" aria-labelledby="dk-t"><form id="fk" novalidate><h3 id="dk-t">Entrar com código</h3><label>Código que mandaram para você<input id="k-cod" class="grande" autocomplete="off" autocapitalize="characters" maxlength="12" placeholder="ABCD-2345"></label><p id="k-erro" role="alert" hidden></p><button type="submit" class="cheio">Abrir o cofre</button><button type="button" class="link" data-fecha>Cancelar</button></form></dialog>
 
 <dialog id="dv" aria-labelledby="dv-t"><h3 id="dv-t">Ajustes</h3><div id="dv-form"></div>
 <div id="dv-mais"><h4>Seu acesso</h4><button type="button" class="leve" data-salva>Guardar meu link</button>

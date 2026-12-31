@@ -155,22 +155,24 @@ $('fe').onsubmit=async e=>{e.preventDefault();const n=$('e-nome').value.trim(),e
 const entra=(id,k,m)=>{ID=id;S=null;mem=m||null;antes=vistos=mesSel=null;todos=false;if(k)guardaChave(id,{k});if(!m){mostra('espera');$('espera').hidden=false;$('espera').firstElementChild.textContent='Abrindo o cofre…';$('espera').lastElementChild.hidden=true;$('fv').hidden=$('fe').hidden=true;$('tit').textContent=$('sub').textContent=''}scrollTo({top:0,behavior:'instant'});const r=busca();liga3d().then(()=>pinta());return r};
 
 /* entrar digitando o código */
-$('tenho').onclick=()=>{$('k-cod').value='';$('k-erro').hidden=true;$('dk').showModal();$('k-cod').focus()};
-$('fk').onsubmit=async e=>{e.preventDefault();const c=$('k-cod').value.toUpperCase().replace(/[^A-Z0-9]/g,''),er=s=>{$('k-erro').hidden=false;$('k-erro').textContent=s};if(!/^[A-Z2-9]{8}$/.test(c))return er('O código tem 8 letras e números, como ABCD-2345.');if(window.PREVIA)return er('Na prévia o código não funciona.');
-  const b=$('fk').querySelector('.cheio');b.disabled=true;try{const r=await fala('GET','/codigo/'+c);$('dk').close();historia('/c/'+r.id);entra(r.id)}catch(x){er(x.message)}b.disabled=false};
+$('fk').onsubmit=async e=>{e.preventDefault();const v=$('k-cod').value.trim(),er=s=>{$('k-erro').hidden=!s;$('k-erro').textContent=s},vai=(id,k)=>{$('k-cod').value='';er('');historia('/c/'+id);return entra(id,k)};er('');if(window.PREVIA)return er('Na prévia o código não funciona.');
+  /* aceita o código sozinho, a mensagem inteira com o código dentro, o convite ou o link pessoal */
+  const l=v.match(/\/c\/([\w-]{16})(?![\w-])(?:#eu=([\w-]{20,60}))?/);if(l){await vai(l[1],l[2]);if(l[2])guardaChave(l[1],{ok:1}),pinta();return}
+  const c=(v.toUpperCase().match(/(?<![A-Z0-9])[A-Z2-9]{4}-[A-Z2-9]{4}(?![A-Z0-9])/)?.[0]||v.toUpperCase()).replace(/[^A-Z0-9]/g,'');if(!/^[A-Z2-9]{8}$/.test(c)){er(c?'O código tem 8 letras e números, como ABCD-2345.':'Cole o código que mandaram para você.');return $('k-cod').focus()}
+  const b=$('fk').querySelector('button');b.disabled=true;try{vai((await fala('GET','/codigo/'+c)).id)}catch(x){er(x.message)}b.disabled=false};
 
 /* chamar o grupo, guardar o acesso e pagar */
-const abreLink=(tit,p,url,msg,cod)=>{$('dc-cod').hidden=!cod;$('dc-cod').lastElementChild.textContent=cod||'';$('dc-t').textContent=tit;$('dc-p').textContent=p;$('dc-link').hidden=false;$('dc-paga').hidden=$('dc-fino').hidden=true;$('dc-url').textContent=url;$('dc-zap').href='https://wa.me/?text='+encodeURIComponent(msg+' '+url);$('dc-copia').onclick=async()=>{try{await navigator.clipboard.writeText(url);nota('Link copiado.')}catch{getSelection().selectAllChildren($('dc-url'));nota('Segure o link para copiar.')}};if(!$('dc').open)$('dc').showModal()};
+const abreLink=(tit,p,url,msg,cod)=>{$('dc-cod').hidden=!cod;$('dc-cod').lastElementChild.textContent=cod||'';$('dc-t').textContent=tit;$('dc-p').textContent=p;$('dc-link').hidden=false;$('dc-paga').hidden=$('dc-fino').hidden=true;const o=cod?'código':'link',v=cod||url;$('dc-caixa').hidden=!!cod;$('dc-url').textContent=cod?'':url;$('dc-zap').href='https://wa.me/?text='+encodeURIComponent(cod?msg:msg+' '+url);$('dc-copia').textContent='Copiar o '+o;$('dc-copia').onclick=async()=>{try{await navigator.clipboard.writeText(v);nota(cod?'Código copiado.':'Link copiado.')}catch{getSelection().selectAllChildren(cod?$('dc-cod').lastElementChild:$('dc-url'));nota('Segure o '+o+' para copiar.')}};if(!$('dc').open)$('dc').showModal()};
 const base=()=>window.PREVIA?'https://seu-site/c/'+ID:location.origin+'/c/'+ID;
 const cod4=c=>c.slice(0,4)+'-'+c.slice(4);
 /* uma compra só: libera marcar depósitos e chamar gente. Antes de a venda abrir, dá para testar sozinho */
 const aVenda=()=>CFG.vende||S.id==='previa';
 const chama=()=>{
   if(S.id==='exemplo')return nota('No exemplo não dá para convidar. Crie o seu cofre.');
-  if(S.pago)return abreLink('Chamar o grupo','Mande o código ou o link. Entra quanta gente vocês quiserem, então mande só para quem vai viajar.',base(),'Bora para '+S.dest.n+'? Criei um cofre para a gente juntar o dinheiro da viagem. Código '+cod4(S.codigo)+'. Entra aqui:',cod4(S.codigo));
+  if(S.pago)return abreLink('Chamar o grupo','Mande este código. A pessoa cola na página inicial do site e entra. Mande só para quem vai viajar.','','Bora para '+S.dest.n+'? Criei um cofre para a gente juntar o dinheiro da viagem. Seu código: '+cod4(S.codigo)+'. É só colar na página inicial: '+(window.PREVIA?'https://seu-site':location.origin),cod4(S.codigo));
   const vende=aVenda();$('dc-t').textContent=vende?'Libere o seu cofre':'Chame seus amigos';$('dc-cod').hidden=$('dc-link').hidden=true;$('dc-paga').hidden=$('dc-fino').hidden=!vende;$('dc-paga').textContent='Liberar por '+brl(CFG.preco);
   $('dc-p').textContent=vende?'Uma compra só libera este cofre inteiro: marque o que guardou e use sozinho ou com quantos amigos quiser. Sem mensalidade, e quem você chamar não paga.':'A compra que libera o cofre para os amigos ainda não abriu. Por enquanto, dá para testar sozinho.';$('dc').showModal()};
-const liberado=()=>{chama();$('dc-t').textContent='Cofre liberado!';$('dc-p').textContent='Já dá para marcar o que você guardou. Se for com amigos, mande o código ou o link: entra quanta gente vocês quiserem.'};
+const liberado=()=>{chama();$('dc-t').textContent='Cofre liberado!';$('dc-p').textContent='Já dá para marcar o que você guardou. Se for com amigos, mande este código: eles colam na página inicial do site e entram.'};
 $('chamar').onclick=$('mais-gente').onclick=chama;
 $('dc-paga').onclick=async()=>{const b=$('dc-paga');b.disabled=true;const r=await faz('POST','/pagar');if(r?.ir)return location.href=r.ir;b.disabled=false;$('dc').close();if(r?.id==='previa'){liberado();nota('Prévia: pagamento de mentira.')}};
 const salva=()=>{if(mem)return nota('Isto é só um exemplo.');$('dv').open&&$('dv').close();abreLink('Seu link de acesso','Este link é só seu: quem abrir entra como você. Mande para o seu próprio WhatsApp ou guarde nas notas.',base()+'#eu='+chave(),'Meu acesso ao cofre de '+S.dest.n+' (não encaminhar):');guardaChave(ID,{ok:1});$('salva').hidden=true};
