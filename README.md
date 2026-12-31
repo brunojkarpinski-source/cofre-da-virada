@@ -24,7 +24,7 @@ Você vai precisar de contas no GitHub, na Cloudflare (o plano grátis serve par
 
 A venda só abre quando as chaves do Mercado Pago **e** os quatro dados de quem vende estão preenchidos. Uma compra libera o cofre inteiro, para usar sozinho ou com amigos. Antes de a venda abrir, cada pessoa pode testar o próprio cofre sozinha, sem pagar.
 
-Se mudar as variáveis pelo painel da Cloudflare, mude também em `wrangler.jsonc`: uma nova publicação usa as do arquivo.
+Tudo menos o preço fica guardado como segredo na Cloudflare, em *Settings > Variables and Secrets*, e não vai para o código. O preço fica em `wrangler.jsonc`.
 
 ## Dia a dia
 

@@ -19,10 +19,6 @@
   "triggers": { "crons": ["17 7 * * *"] },
   "observability": { "enabled": true },
   "vars": {
-    "PRECO_CENTAVOS": "1498",
-    "VENDEDOR_NOME": "",
-    "VENDEDOR_DOC": "",
-    "VENDEDOR_ENDERECO": "",
-    "CONTATO_EMAIL": ""
+    "PRECO_CENTAVOS": "1498"
   }
 }
