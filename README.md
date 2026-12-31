@@ -11,7 +11,7 @@ Você vai precisar de contas no GitHub, na Cloudflare (o plano grátis serve par
 3. **Mercado Pago.** Em *Suas integrações*, crie uma aplicação com o produto *Checkout Pro*.
    - Copie o *Access Token* de produção para `MP_TOKEN`.
    - Em *Webhooks*, modo de produção, use `https://SEU-ENDERECO/api/mp`, marque o evento *Pagamentos* e copie a assinatura secreta para `MP_SEGREDO`.
-4. **Compra de teste.** Crie um cofre e compre o código pagando de verdade. Entre com outra pessoa usando o código, depois devolva o valor no Mercado Pago e confira se o código parou de aceitar gente nova.
+4. **Compra de teste.** Crie um cofre e compre o código pagando de verdade. Marque um depósito e entre com outra pessoa usando o código. Depois devolva o valor no Mercado Pago e confira se o cofre ficou só para consulta.
 5. **Domínio.** Em *Settings > Domains & Routes* do Worker dá para ligar um domínio próprio. Troque então o endereço do webhook.
 
 | Nome | O que é |
@@ -22,14 +22,14 @@ Você vai precisar de contas no GitHub, na Cloudflare (o plano grátis serve par
 | `PRECO_CENTAVOS` | `1498` é R$ 14,98 |
 | `VENDEDOR_NOME`, `VENDEDOR_DOC`, `VENDEDOR_ENDERECO`, `CONTATO_EMAIL` | Dados de quem vende, exigidos em venda pela internet (Decreto 7.962/2013). Escreva `depois` enquanto não quiser preencher |
 
-A venda só abre quando as chaves do Mercado Pago **e** os quatro dados de quem vende estão preenchidos. Antes disso o site funciona só para uma pessoa testar o próprio cofre.
+A venda só abre quando as chaves do Mercado Pago **e** os quatro dados de quem vende estão preenchidos. Uma compra libera o cofre inteiro, para usar sozinho ou com amigos. Antes de a venda abrir, cada pessoa pode testar o próprio cofre sozinha, sem pagar.
 
 Se mudar as variáveis pelo painel da Cloudflare, mude também em `wrangler.jsonc`: uma nova publicação usa as do arquivo.
 
 ## Dia a dia
 
 - **Vendas por anúncio:** `/painel`, com a sua senha. Use links como `https://SEU-ENDERECO/?utm_source=instagram&utm_campaign=voz-1`.
-- **Reembolso:** devolva pelo Mercado Pago. O site recebe o aviso e o código deixa de aceitar gente nova; quem já entrou continua.
+- **Reembolso:** devolva pelo Mercado Pago. O site recebe o aviso e o cofre fica só para consulta.
 - **Limpeza:** todo dia, o site apaga cofres antigos conforme os prazos dos termos de uso.
 
 ## Para quem programa

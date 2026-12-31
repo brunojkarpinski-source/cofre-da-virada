@@ -2,7 +2,7 @@
 <html lang="pt-BR"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Cofre da Virada: junte dinheiro com o grupo para viajar no fim do ano</title>
-<meta name="description" content="Crie um cofre, chame quem você quiser e acompanhem quanto cada pessoa já guardou para a viagem do fim do ano. Grátis para testar.">
+<meta name="description" content="Crie um cofre, chame quem você quiser e acompanhem quanto cada pessoa já guardou para a viagem do fim do ano. Uma compra só, para usar sozinho ou com amigos.">
 <meta name="theme-color" content="#2636b8">
 <meta property="og:type" content="website"><meta property="og:locale" content="pt_BR">
 <meta property="og:title" content="Este ano ninguém passa a virada no sofá">
@@ -24,7 +24,7 @@
 <p class="marca"><img src="/icone.svg" alt="" width="34" height="34">Cofre da Virada</p>
 <h1>Chega de passar a virada no sofá.</h1>
 <p class="sub">Crie um cofre, chame quem você quiser e juntem um pouco por mês. Quando dezembro chegar, o dinheiro da viagem já está lá.</p>
-<div class="acts"><button type="button" class="cheio sol" data-criar>Criar meu cofre grátis</button><button type="button" class="link" id="exemplo">Ver um exemplo</button><button type="button" class="link" id="tenho">Tenho um código</button></div>
+<div class="acts"><button type="button" class="cheio sol" data-criar>Criar meu cofre</button><button type="button" class="link" id="exemplo">Ver um exemplo</button><button type="button" class="link" id="tenho">Tenho um código</button></div>
 <div id="meus" hidden><p>Seus cofres neste aparelho</p><ul></ul></div>
 </div>
 <div class="brinca"><div class="lar-porco" id="lar-venda"></div>
@@ -37,7 +37,7 @@
 <h2>Funciona em três passos</h2>
 <ol class="passo3">
 <li><b>Escolha a viagem</b><span>Destino, data e quanto custa. Leva um minuto e não precisa de cadastro.</span></li>
-<li><b>Mande o convite</b><span>Libere o código do cofre e mande no grupo. Cada pessoa entra só com o nome.</span></li>
+<li><b>Libere uma vez</b><span>Uma compra só e o cofre é seu. Use sozinho ou mande o código para os amigos entrarem.</span></li>
 <li><b>Guardem e marquem</b><span>Cada um marca o que guardou. O porquinho enche e o avião anda até o destino.</span></li>
 </ol>
 </div></section>
@@ -48,10 +48,9 @@
 </div></section>
 
 <section class="clara" id="preco"><div class="miolo duas">
-<div><h2>Testar é grátis. Pague quando for chamar o grupo.</h2></div>
+<div><h2>Uma compra só. Libera tudo.</h2></div>
 <div class="tabela">
-<div><h3>Para testar</h3><p class="n">R$ 0</p><p>Crie seu cofre, escolha a viagem e marque o que guardar. Só você, sem o código para amigos.</p></div>
-<div class="forte"><h3>Com os amigos</h3><p class="n" id="p-preco"></p><p>Você recebe o código para os amigos entrarem no mesmo cofre. Quantas pessoas quiser. Pagamento único, sem mensalidade, e só uma pessoa paga.</p></div>
+<div class="forte"><h3>Cofre liberado</h3><p class="n" id="p-preco"></p><p>Use sozinho ou com quantos amigos quiser. Pagamento único por cofre, sem mensalidade, e quem entra com o seu código não paga.</p><p id="p-breve" hidden>A compra abre em breve. Até lá, dá para criar o cofre e testar sozinho sem pagar. Depois, para continuar marcando, será preciso liberar o cofre.</p></div>
 </div></div></section>
 
 <section class="clara junto"><div class="miolo">
@@ -63,7 +62,7 @@
 <details><summary>Posso pedir o dinheiro de volta?</summary><p>Sim. Você tem 7 dias para se arrepender da compra e receber tudo de volta.</p></details>
 </div></section>
 
-<section class="fecho"><div class="miolo"><h2>A próxima virada já tem data. Falta o plano.</h2><button type="button" class="cheio" data-criar>Criar meu cofre grátis</button></div></section>
+<section class="fecho"><div class="miolo"><h2>A próxima virada já tem data. Falta o plano.</h2><button type="button" class="cheio" data-criar>Criar meu cofre</button></div></section>
 <footer class="miolo rodape"><p id="p-vend"></p><p><a href="/termos">Termos de uso</a><a href="/privacidade">Privacidade</a></p></footer>
 </div>
 
@@ -86,9 +85,9 @@
 <form id="fv" novalidate hidden>
 <div class="passos" id="bolas" aria-hidden="true"><i></i><i></i><i></i><i></i></div>
 <fieldset><legend>Para onde vocês vão?</legend><label>Destino<input id="v-dest" autocomplete="off" role="combobox" aria-expanded="false" aria-controls="l-dest" placeholder="Cidade, praia ou país"></label><ul class="acha" id="l-dest" role="listbox" hidden></ul><div class="chips" id="ideias"></div></fieldset>
-<fieldset><legend>De onde o grupo sai?</legend><label>Cidade<input id="v-casa" autocomplete="off" role="combobox" aria-expanded="false" aria-controls="l-casa" placeholder="Escreva o nome da cidade"></label><ul class="acha" id="l-casa" role="listbox" hidden></ul></fieldset>
-<fieldset><legend>Quando e quanto?</legend><div class="par"><label>Data da viagem<input id="v-data" type="date"></label><label>Total do grupo, em R$<input id="v-meta" inputmode="decimal" autocomplete="off" placeholder="10.000"></label></div><small>Some tudo, de todo mundo. Não sabe ainda? Chute: dá para mudar depois.</small></fieldset>
-<fieldset id="f-nome"><legend>Como o grupo te chama?</legend><label>Seu nome ou apelido<input id="v-nome" maxlength="24" autocomplete="off"></label><small>Ao criar, você aceita os <a href="/termos" target="_blank">termos</a> e a <a href="/privacidade" target="_blank">política de privacidade</a>.</small></fieldset>
+<fieldset><legend>De onde sai a viagem?</legend><label>Cidade<input id="v-casa" autocomplete="off" role="combobox" aria-expanded="false" aria-controls="l-casa" placeholder="Escreva o nome da cidade"></label><ul class="acha" id="l-casa" role="listbox" hidden></ul></fieldset>
+<fieldset><legend>Quando e quanto?</legend><div class="par"><label>Data da viagem<input id="v-data" type="date"></label><label>Total da viagem, em R$<input id="v-meta" inputmode="decimal" autocomplete="off" placeholder="10.000"></label></div><small>Se for com amigos, some a parte de todo mundo. Não sabe ainda? Chute: dá para mudar depois.</small></fieldset>
+<fieldset id="f-nome"><legend>Como te chamam?</legend><label>Seu nome ou apelido<input id="v-nome" maxlength="24" autocomplete="off"></label><small><span id="v-preco" hidden></span>Ao criar, você aceita os <a href="/termos" target="_blank">termos</a> e a <a href="/privacidade" target="_blank">política de privacidade</a>.</small></fieldset>
 <p id="erro" role="alert" hidden></p>
 <div class="acts"><button type="submit" id="v-ok">Continuar</button><button type="button" id="v-volta" class="leve">Voltar</button></div>
 </form>

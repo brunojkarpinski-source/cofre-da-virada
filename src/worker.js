@@ -186,8 +186,10 @@ const rotas = [
   }],
 
   ['POST', /^\/api\/cofres\/([\w-]{16})\/aportes$/, async ({ req, env, m: [id] }) => {
-    const { p } = await membro(req, env, id), b = await corpo(req), v = inteiro(b.v, 1, 1e9, 'Coloque um valor maior que zero.');
+    const { p, c } = await membro(req, env, id), b = await corpo(req), v = inteiro(b.v, 1, 1e9, 'Coloque um valor maior que zero.');
     if (!dia(b.d) || b.d > diaDaqui(1) || b.d < diaDaqui(-3660)) throw new Falha(400, 'Confira o dia do depósito.');
+    /* com a venda aberta, usar o cofre depende da compra, sozinho ou em grupo; antes disso é teste livre */
+    if (!c.pago && vende(env)) throw new Falha(402, 'Libere o cofre para marcar o que guardou.', 'trava');
     const aid = novo(9);
     const r = await env.DB.prepare('INSERT INTO aportes (id, cofre, pessoa, v, d, criado) SELECT ?1, ?2, ?3, ?4, ?5, ?6 WHERE (SELECT COUNT(*) FROM aportes WHERE cofre = ?2) < ?7').bind(aid, id, p.id, v, b.d, agora(), MAX_APORTES).run();
     if (!r.meta.changes) throw new Falha(409, 'Este cofre chegou ao limite de depósitos.');
@@ -212,7 +214,7 @@ const rotas = [
     const r = await mp(env, '/checkout/preferences', {
       method: 'POST', headers: { 'X-Idempotency-Key': ped },
       body: JSON.stringify({
-        items: [{ id: 'cofre', title: 'Cofre da Virada: código para o grupo', description: 'Pagamento único para um cofre, sem limite de pessoas', quantity: 1, currency_id: 'BRL', unit_price: valor / 100 }],
+        items: [{ id: 'cofre', title: 'Cofre da Virada: cofre liberado', description: 'Pagamento único para um cofre, para usar sozinho ou com quantas pessoas quiser', quantity: 1, currency_id: 'BRL', unit_price: valor / 100 }],
         external_reference: ped, statement_descriptor: 'COFREVIRADA', notification_url: `${url.origin}/api/mp?source_news=webhooks`,
         back_urls: { success: volta, pending: volta, failure: volta }, auto_return: 'approved',
       }),
