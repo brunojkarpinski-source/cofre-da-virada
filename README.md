@@ -20,7 +20,7 @@ Você vai precisar de contas no GitHub, na Cloudflare (o plano grátis serve par
 | `MP_SEGREDO` | Assinatura secreta do webhook. Escreva `depois` enquanto não tiver |
 | `PAINEL_SENHA` | Senha do painel de vendas, com 12 letras ou mais. Com `depois`, o painel fica fechado |
 | `PRECO_CENTAVOS` | `1498` é R$ 14,98 |
-| `VENDEDOR_NOME`, `VENDEDOR_DOC`, `VENDEDOR_ENDERECO`, `CONTATO_EMAIL` | Dados de quem vende, exigidos em venda pela internet (Decreto 7.962/2013) |
+| `VENDEDOR_NOME`, `VENDEDOR_DOC`, `VENDEDOR_ENDERECO`, `CONTATO_EMAIL` | Dados de quem vende, exigidos em venda pela internet (Decreto 7.962/2013). Escreva `depois` enquanto não quiser preencher |
 
 A venda só abre quando as chaves do Mercado Pago **e** os quatro dados de quem vende estão preenchidos. Antes disso o site funciona só para uma pessoa testar o próprio cofre.
 

@@ -53,7 +53,8 @@ const corpo = async req => {
 /* ── configuração ── */
 const vale = s => typeof s === 'string' && s.trim() !== '' && s.trim() !== 'depois';
 const preco = env => { const n = Number(env.PRECO_CENTAVOS); return Number.isInteger(n) && n >= 100 ? n : 1498; };
-const vendedor = env => ({ nome: env.VENDEDOR_NOME || '', doc: env.VENDEDOR_DOC || '', endereco: env.VENDEDOR_ENDERECO || '', email: env.CONTATO_EMAIL || '' });
+const dado = s => vale(s) ? s.trim() : '';
+const vendedor = env => ({ nome: dado(env.VENDEDOR_NOME), doc: dado(env.VENDEDOR_DOC), endereco: dado(env.VENDEDOR_ENDERECO), email: dado(env.CONTATO_EMAIL) });
 /* só vende com o pagamento ligado e com os dados de quem vende, que a lei manda mostrar */
 const vende = env => vale(env.MP_TOKEN) && vale(env.MP_SEGREDO) && Object.values(vendedor(env)).every(vale);
 
