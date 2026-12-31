@@ -112,6 +112,23 @@ const assinado = async (req, env, id) => {
   return igual(hex(await crypto.subtle.sign('HMAC', k, new TextEncoder().encode(msg))), partes.v1.toLowerCase());
 };
 
+/* abre a cobrança no Mercado Pago; o pedido só é gravado se a cobrança existir */
+const cobra = async (env, url, id, origem) => {
+  const ped = novo(12), valor = preco(env), volta = `${url.origin}/c/${id}`;
+  const r = await mp(env, '/checkout/preferences', {
+    method: 'POST', headers: { 'X-Idempotency-Key': ped },
+    body: JSON.stringify({
+      items: [{ id: 'cofre', title: 'Cofre da Virada: cofre liberado', description: 'Pagamento único para um cofre, para usar sozinho ou com quantas pessoas quiser', quantity: 1, currency_id: 'BRL', unit_price: valor / 100 }],
+      external_reference: ped, statement_descriptor: 'COFREVIRADA', notification_url: `${url.origin}/api/mp?source_news=webhooks`,
+      back_urls: { success: volta, pending: volta, failure: volta }, auto_return: 'approved',
+    }),
+  });
+  if (!/^https:\/\//.test(r.init_point || '') && !env.MP_API) throw new Falha(502, 'O Mercado Pago não respondeu. Tente de novo em um minuto.');
+  await env.DB.prepare('INSERT INTO pedidos (id, cofre, valor, origem, criado) VALUES (?,?,?,?,?)').bind(ped, id, valor, origem, agora()).run();
+  return r.init_point;
+};
+const deOnde = b => typeof b.origem === 'string' ? b.origem.replace(/[^\w .-]/g, '').slice(0, 60) : '';
+
 /* ── rotas ── */
 const rotas = [
   ['GET', /^\/api\/config$/, async ({ req, env }) => ({ preco: preco(env), vende: aberta(req, env), teste: !vende(env) && teste(req, env), vendedor: vendedor(env) })],
@@ -120,12 +137,25 @@ const rotas = [
     if (env.LIMITE_CRIAR && !(await env.LIMITE_CRIAR.limit({ key: ip })).success) throw new Falha(429, 'Muitos cofres seguidos. Espere um minuto.');
     const b = await corpo(req), v = viagem(b), nome = texto(b.nome, 24, 'Escreva seu nome.');
     const id = novo(12), eu = novo(9), chave = novo(24), t = agora();
-    const origem = typeof b.origem === 'string' ? b.origem.replace(/[^\w .-]/g, '').slice(0, 60) : '';
+    const origem = deOnde(b);
     await env.DB.batch([
       env.DB.prepare('INSERT INTO cofres (id, codigo, dono, casa, dest, data, meta, origem, criado, mexido) VALUES (?,?,?,?,?,?,?,?,?,?)').bind(id, novoCodigo(), eu, ...v, origem, t, t),
       env.DB.prepare('INSERT INTO pessoas (id, cofre, nome, chave, criado) VALUES (?,?,?,?,?)').bind(eu, id, nome, await resumo(chave), t),
     ]);
     return { id, chave };
+  }],
+
+  /* compra antes de escolher a viagem: nasce um cofre em branco (dest = null), que só dá para montar depois de pago */
+  ['POST', /^\/api\/comprar$/, async ({ req, env, url, ip }) => {
+    if (!aberta(req, env)) throw new Falha(503, 'A venda ainda não está aberta.');
+    if (env.LIMITE_CRIAR && !(await env.LIMITE_CRIAR.limit({ key: ip })).success) throw new Falha(429, 'Muitos pedidos seguidos. Espere um minuto.');
+    const id = novo(12), eu = novo(9), chave = novo(24), t = agora(), origem = deOnde(await corpo(req));
+    const ir = await cobra(env, url, id, origem);
+    await env.DB.batch([
+      env.DB.prepare('INSERT INTO cofres (id, codigo, dono, casa, dest, data, meta, origem, criado, mexido) VALUES (?,?,?,?,?,?,?,?,?,?)').bind(id, novoCodigo(), eu, 'null', 'null', diaDaqui(365), 0, origem, t, t),
+      env.DB.prepare('INSERT INTO pessoas (id, cofre, nome, chave, criado) VALUES (?,?,?,?,?)').bind(eu, id, 'Você', await resumo(chave), t),
+    ]);
+    return { id, chave, ir };
   }],
 
   ['GET', /^\/api\/cofres\/([\w-]{16})$/, async ({ req, env, url, m: [id] }) => {
@@ -140,7 +170,7 @@ const rotas = [
         env.DB.prepare('SELECT nome FROM pessoas WHERE id = ?').bind(c.dono),
       ]);
       const gente = n.results[0].n;
-      return { ...base, eu: null, convite: { de: d.results[0]?.nome || '', gente, total: s.results[0].n, fechado: !livre } };
+      return { ...base, eu: null, convite: { de: d.results[0]?.nome || '', gente, total: s.results[0].n, fechado: !livre || !base.dest } };
     }
     const [ps, as] = await env.DB.batch([
       env.DB.prepare('SELECT id, nome FROM pessoas WHERE cofre = ? ORDER BY criado').bind(id),
@@ -157,9 +187,11 @@ const rotas = [
   }],
 
   ['PUT', /^\/api\/cofres\/([\w-]{16})$/, async ({ req, env, m: [id] }) => {
-    soDono(await membro(req, env, id));
-    const v = viagem(await corpo(req));
-    await env.DB.batch([env.DB.prepare('UPDATE cofres SET casa = ?, dest = ?, data = ?, meta = ? WHERE id = ?').bind(...v, id), mexeu(env, id)]);
+    const x = await membro(req, env, id), b = await corpo(req), branco = x.c.dest === 'null';
+    soDono(x);
+    if (branco && !x.c.pago) throw new Falha(402, 'Falta o pagamento deste cofre.', 'trava');
+    const v = viagem(b), nome = branco && texto(b.nome, 24, 'Escreva seu nome.');
+    await env.DB.batch([...(branco ? [env.DB.prepare('UPDATE pessoas SET nome = ? WHERE id = ?').bind(nome, x.p.id)] : []), env.DB.prepare('UPDATE cofres SET casa = ?, dest = ?, data = ?, meta = ? WHERE id = ?').bind(...v, id), mexeu(env, id)]);
     return { ok: true };
   }],
 
@@ -173,7 +205,7 @@ const rotas = [
     await acha(env, id);
     const nome = texto((await corpo(req)).nome, 24, 'Escreva seu nome.'), eu = novo(9), chave = novo(24);
     /* confere o pagamento e entra na mesma instrução */
-    const r = await env.DB.prepare('INSERT INTO pessoas (id, cofre, nome, chave, criado) SELECT ?1, ?2, ?3, ?4, ?5 WHERE (SELECT pago FROM cofres WHERE id = ?2) = 1')
+    const r = await env.DB.prepare('INSERT INTO pessoas (id, cofre, nome, chave, criado) SELECT ?1, ?2, ?3, ?4, ?5 WHERE (SELECT pago FROM cofres WHERE id = ?2 AND dest <> \'null\') = 1')
       .bind(eu, id, nome, await resumo(chave), agora()).run();
     if (!r.meta.changes) throw new Falha(409, 'Este cofre ainda não foi liberado para o grupo. Fale com quem mandou o convite.', 'fechado');
     await mexeu(env, id).run();
@@ -189,7 +221,9 @@ const rotas = [
   }],
 
   ['POST', /^\/api\/cofres\/([\w-]{16})\/aportes$/, async ({ req, env, m: [id] }) => {
-    const { p, c } = await membro(req, env, id), b = await corpo(req), v = inteiro(b.v, 1, 1e9, 'Coloque um valor maior que zero.');
+    const { p, c } = await membro(req, env, id);
+    if (c.dest === 'null') throw new Falha(409, 'Escolha a viagem primeiro.');
+    const b = await corpo(req), v = inteiro(b.v, 1, 1e9, 'Coloque um valor maior que zero.');
     if (!dia(b.d) || b.d > diaDaqui(1) || b.d < diaDaqui(-3660)) throw new Falha(400, 'Confira o dia do depósito.');
     /* com a venda aberta, usar o cofre depende da compra, sozinho ou em grupo; antes disso é teste livre */
     if (!c.pago && aberta(req, env)) throw new Falha(402, 'Libere o cofre para marcar o que guardou.', 'trava');
@@ -212,18 +246,7 @@ const rotas = [
     const { c } = await membro(req, env, id);
     if (!aberta(req, env)) throw new Falha(503, 'A venda ainda não está aberta.');
     if (c.pago) throw new Falha(409, 'Este cofre já está liberado.');
-    const ped = novo(12), valor = preco(env), volta = `${url.origin}/c/${id}`;
-    await env.DB.prepare('INSERT INTO pedidos (id, cofre, valor, origem, criado) VALUES (?,?,?,?,?)').bind(ped, id, valor, c.origem, agora()).run();
-    const r = await mp(env, '/checkout/preferences', {
-      method: 'POST', headers: { 'X-Idempotency-Key': ped },
-      body: JSON.stringify({
-        items: [{ id: 'cofre', title: 'Cofre da Virada: cofre liberado', description: 'Pagamento único para um cofre, para usar sozinho ou com quantas pessoas quiser', quantity: 1, currency_id: 'BRL', unit_price: valor / 100 }],
-        external_reference: ped, statement_descriptor: 'COFREVIRADA', notification_url: `${url.origin}/api/mp?source_news=webhooks`,
-        back_urls: { success: volta, pending: volta, failure: volta }, auto_return: 'approved',
-      }),
-    });
-    if (!/^https:\/\//.test(r.init_point || '') && !env.MP_API) throw new Falha(502, 'O Mercado Pago não respondeu. Tente de novo em um minuto.');
-    return { ir: r.init_point };
+    return { ir: await cobra(env, url, id, c.origem) };
   }],
 
   /* na volta do pagamento o site confere na hora, caso o aviso do Mercado Pago demore */
@@ -275,7 +298,7 @@ const pagina = async (req, env, url) => {
   let titulo = '';
   if (id) {
     const c = await env.DB.prepare('SELECT dest FROM cofres WHERE id = ?').bind(id).first().catch(() => null);
-    if (c) titulo = 'Bora para ' + JSON.parse(c.dest).n + '? Entra no nosso cofre';
+    if (c && c.dest !== 'null') titulo = 'Bora para ' + JSON.parse(c.dest).n + '? Entra no nosso cofre';
   }
   const h = new Headers(r.headers);
   for (const k in CABECALHOS) h.set(k, CABECALHOS[k]);
@@ -305,6 +328,7 @@ export default {
   async scheduled(_, env) {
     await env.DB.batch([
       env.DB.prepare('DELETE FROM cofres WHERE pago = 0 AND mexido < ? AND data < ?').bind(agora() - 180 * 864e5, diaDaqui(0)),
+      env.DB.prepare("DELETE FROM cofres WHERE pago = 0 AND dest = 'null' AND criado < ?").bind(agora() - 30 * 864e5),
       env.DB.prepare('DELETE FROM cofres WHERE data < ? AND mexido < ?').bind(diaDaqui(-365), agora() - 180 * 864e5),
       env.DB.prepare("DELETE FROM pedidos WHERE situacao = 'aberto' AND criado < ?").bind(agora() - 60 * 864e5),
     ]);
