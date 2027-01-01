@@ -326,7 +326,7 @@ const pagina = async (req, env, url) => {
   if (id) h.set('X-Robots-Tag', 'noindex');
   h.delete('ETag');
   return new HTMLRewriter()
-    .on('meta[property="og:image"]', { element(e) { e.setAttribute('content', url.origin + '/cartao.jpg'); } })
+    .on('meta[property="og:image"]', { element(e) { e.setAttribute('content', url.origin + '/capa.jpg'); } })
     .on('meta[property="og:title"]', { element(e) { if (titulo) e.setAttribute('content', titulo); } })
     .transform(new Response(r.body, { status: 200, headers: h }));
 };
