@@ -83,7 +83,12 @@ const mexeu = (env, id) => env.DB.prepare('UPDATE cofres SET versao = versao + 1
 /* ── Mercado Pago ── */
 const mp = async (env, caminho, op = {}) => {
   const r = await fetch((env.MP_API || 'https://api.mercadopago.com') + caminho, { ...op, headers: { Authorization: 'Bearer ' + env.MP_TOKEN, 'Content-Type': 'application/json', ...op.headers } });
-  if (!r.ok) { console.error('mercado pago', caminho.split('/').slice(0, 3).join('/'), r.status); throw new Falha(502, 'O Mercado Pago não respondeu. Tente de novo em um minuto.'); }
+  if (!r.ok) {
+    const e = await r.json().catch(() => ({})), f = new Falha(502, 'O Mercado Pago não respondeu. Tente de novo em um minuto.');
+    f.motivo = [r.status, e.message, ...[].concat(e.cause || []).map(x => x && [x.code, x.description].join(' '))].filter(Boolean).join(' | ').slice(0, 300);
+    console.error('mercado pago', caminho.split('/').slice(0, 3).join('/'), f.motivo);
+    throw f;
+  }
   return r.json();
 };
 /* busca o pagamento direto no Mercado Pago: o que vale é a resposta deles, nunca o que o navegador disse */
@@ -112,8 +117,23 @@ const assinado = async (req, env, id) => {
   return igual(hex(await crypto.subtle.sign('HMAC', k, new TextEncoder().encode(msg))), partes.v1.toLowerCase());
 };
 
+const grava = (env, ped, id, valor, origem) => env.DB.prepare('INSERT INTO pedidos (id, cofre, valor, origem, criado) VALUES (?,?,?,?,?)').bind(ped, id, valor, origem, agora()).run();
+/* Pix dentro do site: devolve o QR Code e o copia e cola. O e-mail só passa para o Mercado Pago, não fica guardado */
+const pix = async (env, url, id, origem, email) => {
+  if (typeof email !== 'string' || email.length > 120 || !/^[^\s@<>"]+@[^\s@<>"]+\.[^\s@<>"]{2,}$/.test(email.trim())) throw new Falha(400, 'Confira o seu e-mail.');
+  const ped = novo(12), valor = preco(env);
+  const p = await mp(env, '/v1/payments', {
+    method: 'POST', headers: { 'X-Idempotency-Key': ped },
+    body: JSON.stringify({ transaction_amount: valor / 100, payment_method_id: 'pix', description: 'Cofre da Virada: cofre liberado', external_reference: ped, notification_url: `${url.origin}/api/mp?source_news=webhooks`, payer: { email: email.trim() } }),
+  }).catch(e => { throw Object.assign(new Falha(502, /13253|without key/i.test(e.motivo || '') ? 'O Pix ainda não foi ligado na conta que recebe. Por enquanto, pague com cartão.' : 'Não consegui gerar o Pix agora. Tente de novo ou pague com cartão.', 'sempix'), { motivo: e.motivo }); });
+  const d = p.point_of_interaction?.transaction_data || {};
+  if (!p.id || typeof d.qr_code !== 'string') throw new Falha(502, 'Não consegui gerar o Pix agora. Tente de novo ou pague com cartão.', 'sempix');
+  await grava(env, ped, id, valor, origem);
+  return { pagamento: String(p.id), copia: d.qr_code, qr: /^[\w+/=]+$/.test(d.qr_code_base64 || '') ? d.qr_code_base64 : '' };
+};
 /* abre a cobrança no Mercado Pago; o pedido só é gravado se a cobrança existir */
-const cobra = async (env, url, id, origem) => {
+const cobra = async (env, url, id, origem, b) => {
+  if (b.meio === 'pix') return { pix: await pix(env, url, id, origem, b.email) };
   const ped = novo(12), valor = preco(env), volta = `${url.origin}/c/${id}`;
   const r = await mp(env, '/checkout/preferences', {
     method: 'POST', headers: { 'X-Idempotency-Key': ped },
@@ -124,8 +144,8 @@ const cobra = async (env, url, id, origem) => {
     }),
   });
   if (!/^https:\/\//.test(r.init_point || '') && !env.MP_API) throw new Falha(502, 'O Mercado Pago não respondeu. Tente de novo em um minuto.');
-  await env.DB.prepare('INSERT INTO pedidos (id, cofre, valor, origem, criado) VALUES (?,?,?,?,?)').bind(ped, id, valor, origem, agora()).run();
-  return r.init_point;
+  await grava(env, ped, id, valor, origem);
+  return { ir: r.init_point };
 };
 const deOnde = b => typeof b.origem === 'string' ? b.origem.replace(/[^\w .-]/g, '').slice(0, 60) : '';
 
@@ -149,13 +169,13 @@ const rotas = [
   ['POST', /^\/api\/comprar$/, async ({ req, env, url, ip }) => {
     if (!aberta(req, env)) throw new Falha(503, 'A venda ainda não está aberta.');
     if (env.LIMITE_CRIAR && !(await env.LIMITE_CRIAR.limit({ key: ip })).success) throw new Falha(429, 'Muitos pedidos seguidos. Espere um minuto.');
-    const id = novo(12), eu = novo(9), chave = novo(24), t = agora(), origem = deOnde(await corpo(req));
-    const ir = await cobra(env, url, id, origem);
+    const id = novo(12), eu = novo(9), chave = novo(24), t = agora(), b = await corpo(req), origem = deOnde(b);
+    const c = await cobra(env, url, id, origem, b);
     await env.DB.batch([
       env.DB.prepare('INSERT INTO cofres (id, codigo, dono, casa, dest, data, meta, origem, criado, mexido) VALUES (?,?,?,?,?,?,?,?,?,?)').bind(id, novoCodigo(), eu, 'null', 'null', diaDaqui(365), 0, origem, t, t),
       env.DB.prepare('INSERT INTO pessoas (id, cofre, nome, chave, criado) VALUES (?,?,?,?,?)').bind(eu, id, 'Você', await resumo(chave), t),
     ]);
-    return { id, chave, ir };
+    return { id, chave, ...c };
   }],
 
   ['GET', /^\/api\/cofres\/([\w-]{16})$/, async ({ req, env, url, m: [id] }) => {
@@ -246,7 +266,7 @@ const rotas = [
     const { c } = await membro(req, env, id);
     if (!aberta(req, env)) throw new Falha(503, 'A venda ainda não está aberta.');
     if (c.pago) throw new Falha(409, 'Este cofre já está liberado.');
-    return { ir: await cobra(env, url, id, c.origem) };
+    return cobra(env, url, id, c.origem, await corpo(req));
   }],
 
   /* na volta do pagamento o site confere na hora, caso o aviso do Mercado Pago demore */
@@ -319,7 +339,7 @@ export default {
       if (req.method !== 'GET' && req.method !== 'HEAD') throw new Falha(405, 'Endereço desconhecido.');
       return await pagina(req, env, url);
     } catch (e) {
-      if (e instanceof Falha) return json({ erro: e.message, cod: e.cod }, e.status);
+      if (e instanceof Falha) return json({ erro: e.message, cod: e.cod, ...(e.motivo && teste(req, env) && { motivo: e.motivo }) }, e.status);
       console.error(e?.stack || e);
       return json({ erro: 'Algo deu errado aqui. Tente de novo.' }, 500);
     }

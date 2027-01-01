@@ -139,12 +139,24 @@ const pegaMapa=()=>window.MAPA?Promise.resolve():pegaMapa.p||=new Promise((r,j)=
 let rasc=null,cfgOk=Promise.resolve();
 const compra=()=>{venda();historia('/');$('dq-preco').textContent=brl(CFG.preco);$('dq-erro').hidden=true;if(!$('dq').open)$('dq').showModal()};
 const comeca=async()=>{if(!window.PREVIA)await cfgOk;if(CFG.vende)return compra();historia('/criar');criar()};
-$('dq-paga').onclick=async()=>{const b=$('dq-paga');b.disabled=true;try{const r=await fala('POST','/comprar',{origem:origem()});guardaChave(r.id,{k:r.chave,n:'Cofre novo'});location.href=r.ir}catch(x){$('dq-erro').hidden=false;$('dq-erro').textContent=x.message;b.disabled=false}};
-addEventListener('pageshow',e=>{if(e.persisted){$('dq-paga').disabled=$('e-paga').disabled=$('dc-paga').disabled=false;if(vista==='venda')pintaMeus()}});
+/* pagar: Pix aqui dentro (QR Code e copia e cola) ou cartão no site do Mercado Pago. Sem cofre aberto, a compra cria um em branco */
+let pg=null;
+const xErro=s=>{$('x-erro').hidden=!s;$('x-erro').textContent=s||''};
+const abrePix=()=>{for(const d of['dq','dc'])if($(d).open)$(d).close();pg=null;xErro('');$('fx').hidden=false;$('x-pix').hidden=true;$('x-gera').textContent='Gerar o Pix de '+brl(CFG.preco);$('x-gera').disabled=$('x-cartao').disabled=false;if(!$('dx').open)$('dx').showModal()};
+const cobra=async b=>{if(ID)return fala('POST','/cofres/'+ID+'/pagar',b);const r=await fala('POST','/comprar',{...b,origem:origem()});guardaChave(r.id,{k:r.chave,n:'Cofre novo'});if(r.pix){historia('/c/'+r.id);entra(r.id)}return r};
+$('fx').onsubmit=async e=>{e.preventDefault();const m=$('x-mail').value.trim();if(!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(m)){xErro('Confira o seu e-mail.');return $('x-mail').focus()}xErro('');const b=$('x-gera');b.disabled=true;b.textContent='Gerando…';
+  try{const{pix}=await cobra({meio:'pix',email:m});pg=pix;$('fx').hidden=true;$('x-pix').hidden=false;$('x-qr').hidden=!pix.qr;if(pix.qr)$('x-qr').src='data:image/png;base64,'+pix.qr;$('x-cod').textContent=pix.copia;$('x-copia').textContent='Copiar código Pix';$('dx').scrollTop=0}
+  catch(x){xErro(x.message);b.disabled=false;b.textContent='Gerar o Pix de '+brl(CFG.preco)}};
+$('x-copia').onclick=async()=>{try{await navigator.clipboard.writeText(pg.copia);$('x-copia').textContent='Copiado! Agora cole no app do banco'}catch{getSelection().selectAllChildren($('x-cod'));$('x-copia').textContent='Segure o código abaixo para copiar'}};
+$('x-cartao').onclick=async()=>{const b=$('x-cartao');b.disabled=true;xErro('');try{const r=await cobra({});location.href=r.ir}catch(x){xErro(x.message);b.disabled=false}};
+const confere=async()=>{if(!pg||!ID||document.hidden||confere.vai)return;confere.vai=true;const p=pg,id=ID;try{const r=await fala('POST','/cofres/'+id+'/confere',{pagamento:p.pagamento});if(r.pago&&pg===p){pg=null;await busca();if(S?.pago&&S.dest)liberado();nota('Pago! Seu cofre está liberado.')}}catch{}confere.vai=false};
+setInterval(confere,5000);document.addEventListener('visibilitychange',confere);
+$('dq-paga').onclick=abrePix;
+addEventListener('pageshow',e=>{if(e.persisted){$('x-cartao').disabled=false;if(vista==='venda')pintaMeus()}});
 /* cofre comprado e ainda em branco */
-const montar=()=>{const id=ID;if(S.pago){criar();rasc=id;$('sub').textContent='Pagamento confirmado! Agora é só montar a viagem.';return}
+const montar=()=>{const id=ID;if(S.pago){pg=null;if($('dx').open)$('dx').close();criar();rasc=id;$('sub').textContent='Pagamento confirmado! Agora é só montar a viagem.';return}
   if(vista==='espera'&&!$('e-paga').hidden)return;trava('Falta confirmar o pagamento deste cofre. Se você já pagou por Pix, espere um instante: a página abre sozinha.');$('e-paga').hidden=false;$('e-paga').textContent='Pagar '+brl(CFG.preco)};
-$('e-paga').onclick=async()=>{const b=$('e-paga');b.disabled=true;const r=await faz('POST','/pagar');if(r?.ir)location.href=r.ir;else b.disabled=false};
+$('e-paga').onclick=()=>pg?$('dx').showModal():abrePix();
 const criar=()=>{S=ID=mem=rasc=null;$('faixa').hidden=true;limpaForm();mostra('criar');if($('fv').parentNode!==$('cartao'))$('cartao').append($('fv'));$('espera').hidden=$('fe').hidden=true;$('fv').hidden=false;$('tit').textContent='Seu cofre';$('sub').textContent='Quatro perguntas rápidas.';$('r-casa').textContent=$('r-dest').textContent='';$('v-data').value=virada();etapa(0);scrollTo({top:0,behavior:'instant'});liga3d().then(previa)};
 for(const b of document.querySelectorAll('[data-criar]'))b.onclick=comeca;
 const historia=u=>{try{history.pushState(null,'',u)}catch{}};
@@ -183,9 +195,9 @@ const chama=()=>{
   if(S.pago)return abreLink('Chamar o grupo','Mande este código. A pessoa cola na página inicial do site e entra. Mande só para quem vai viajar.','','Bora para '+S.dest.n+'? Criei um cofre para a gente juntar o dinheiro da viagem. Seu código: '+cod4(S.codigo)+'. É só colar na página inicial: '+(window.PREVIA?'https://seu-site':location.origin),cod4(S.codigo));
   const vende=aVenda();$('dc-t').textContent=vende?'Libere o seu cofre':'Chame seus amigos';$('dc-cod').hidden=$('dc-link').hidden=true;$('dc-paga').hidden=$('dc-fino').hidden=!vende;$('dc-paga').textContent='Liberar por '+brl(CFG.preco);
   $('dc-p').textContent=vende?'Uma compra só libera este cofre inteiro: marque o que guardou e use sozinho ou com quantos amigos quiser. Sem mensalidade, e quem você chamar não paga.':'A compra que libera o cofre para os amigos ainda não abriu. Por enquanto, dá para testar sozinho.';$('dc').showModal()};
-const liberado=()=>{chama();$('dc-t').textContent='Cofre liberado!';$('dc-p').textContent='Já dá para marcar o que você guardou. Se for com amigos, mande este código: eles colam na página inicial do site e entram.'};
+const liberado=()=>{if($('dx').open)$('dx').close();chama();$('dc-t').textContent='Cofre liberado!';$('dc-p').textContent='Já dá para marcar o que você guardou. Se for com amigos, mande este código: eles colam na página inicial do site e entram.'};
 $('chamar').onclick=$('mais-gente').onclick=chama;
-$('dc-paga').onclick=async()=>{const b=$('dc-paga');b.disabled=true;const r=await faz('POST','/pagar');if(r?.ir)return location.href=r.ir;b.disabled=false;$('dc').close();if(r?.id==='previa'){liberado();nota('Prévia: pagamento de mentira.')}};
+$('dc-paga').onclick=async()=>{if(!mem)return abrePix();const r=await faz('POST','/pagar');$('dc').close();if(r?.id==='previa'){liberado();nota('Prévia: pagamento de mentira.')}};
 const salva=()=>{if(mem)return nota('Isto é só um exemplo.');$('dv').open&&$('dv').close();abreLink('Seu link de acesso','Este link é só seu: quem abrir entra como você. Mande para o seu próprio WhatsApp ou guarde nas notas.',base()+'#eu='+chave(),'Meu acesso ao cofre de '+S.dest.n+' (não encaminhar):');guardaChave(ID,{ok:1});$('salva').hidden=true};
 for(const b of document.querySelectorAll('[data-salva]'))b.onclick=salva;
 $('salva-nao').onclick=()=>{guardaChave(ID,{ok:1});$('salva').hidden=true};

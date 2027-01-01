@@ -128,13 +128,20 @@
 <ul><li>Escolha o destino, a data e a meta</li><li>Veja quanto falta e quanto guardar por mês</li><li>Vá sozinho ou chame os amigos: eles não pagam para entrar</li></ul>
 <p class="n" id="dq-preco"></p><p class="junto1">uma vez só, sem mensalidade</p>
 <p id="dq-erro" role="alert" hidden></p><button type="button" class="cheio" id="dq-paga">Quero realizar a minha</button>
-<small>Primeiro você paga pelo Mercado Pago, com Pix ou cartão. Na volta, monta o seu cofre. O dinheiro da viagem fica sempre com vocês. São 7 dias para pedir reembolso. <a href="/termos" target="_blank">Termos</a> e <a href="/termos#quem" target="_blank">quem vende</a>.</small>
+<small>Pague com Pix aqui mesmo, ou com cartão pelo Mercado Pago. Depois, é só montar o seu cofre. O dinheiro da viagem fica sempre com vocês. São 7 dias para pedir reembolso. <a href="/termos" target="_blank">Termos</a> e <a href="/termos#quem" target="_blank">quem vende</a>.</small>
 <button type="button" class="link" data-fecha>Agora não</button></dialog>
+
+<dialog id="dx" aria-labelledby="dx-t"><h3 id="dx-t">Pagar com Pix</h3>
+<form id="fx" novalidate><label>Seu e-mail<input id="x-mail" type="email" inputmode="email" autocomplete="email" maxlength="120" placeholder="voce@email.com"></label><small>O Mercado Pago pede o e-mail de quem paga. Nós não guardamos.</small><button type="submit" class="cheio" id="x-gera"></button></form>
+<div id="x-pix" hidden><img id="x-qr" alt="QR Code do Pix" width="220" height="220"><button type="button" class="cheio" id="x-copia">Copiar código Pix</button><output id="x-cod"></output><p>No app do seu banco, escolha <b>Pix copia e cola</b>, cole o código e pague. Depois volte aqui.</p><p id="x-espera" role="status"><i></i>Esperando o pagamento…</p></div>
+<p id="x-erro" role="alert" hidden></p>
+<button type="button" class="leve" id="x-cartao">Pagar com cartão</button>
+<button type="button" class="link" data-fecha>Fechar</button></dialog>
 
 <dialog id="dc" aria-labelledby="dc-t"><h3 id="dc-t"></h3><p id="dc-p"></p>
 <div id="dc-cod" hidden><span>Código do cofre</span><output></output></div>
 <div id="dc-link"><div class="link-pronto" id="dc-caixa"><output id="dc-url"></output></div><a class="bot cheio" id="dc-zap" target="_blank" rel="noopener">Mandar no WhatsApp</a><button type="button" class="leve" id="dc-copia">Copiar o link</button></div>
-<button type="button" class="cheio" id="dc-paga" hidden></button><small id="dc-fino" hidden>Pagamento pelo Mercado Pago, com Pix ou cartão. Você tem 7 dias para pedir reembolso. <a href="/termos#quem" target="_blank">Quem vende</a>.</small>
+<button type="button" class="cheio" id="dc-paga" hidden></button><small id="dc-fino" hidden>Com Pix aqui mesmo, ou com cartão pelo Mercado Pago. Você tem 7 dias para pedir reembolso. <a href="/termos#quem" target="_blank">Quem vende</a>.</small>
 <button type="button" class="link" data-fecha>Fechar</button></dialog>
 
 <dialog id="dv" aria-labelledby="dv-t"><h3 id="dv-t">Ajustes</h3><div id="dv-form"></div>
